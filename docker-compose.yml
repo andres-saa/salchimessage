@@ -1,0 +1,99 @@
+version: '3.9'
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: salchimessage_postgres_dev
+    env_file: ./db/.env
+    environment:
+      - TZ=America/Bogota
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - pg_data:/var/lib/postgresql/data
+    ports:
+      - '5432:5432'
+    restart: unless-stopped
+
+  pgadmin:
+    image: dpage/pgadmin4:8.10
+    container_name: salchimessage_pgadmin_dev
+    env_file: ./db/.env
+    environment:
+      - PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION=True
+      - PGADMIN_CONFIG_LOGIN_BANNER='"Bienvenido a pgAdmin"'
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./db/pgadmin/servers.json:/pgadmin4/servers.json:ro
+    ports:
+      - '5050:80'
+    depends_on: [postgres]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: salchimessage_redis_dev
+    env_file: ./db/.env
+    command: ['redis-server','--appendonly','yes','--requirepass','${REDIS_PASSWORD}']
+    volumes:
+      - redis_data:/data
+    ports:
+      - '6379:6379'
+    restart: unless-stopped
+
+  api_files:
+    build: { context: ./backend/files, target: dev }
+    container_name: salchimessage_api_files_dev
+    env_file: ./backend/files/.env
+    volumes:
+      - ./backend/files/app:/code
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+    depends_on: [postgres, redis]
+    ports:
+      - '8000:80'
+    restart: unless-stopped
+
+  api_message:
+    build: { context: ./backend/message, target: dev }
+    container_name: salchimessage_api_message_dev
+    env_file: ./backend/message/.env
+    volumes:
+      - ./backend/message/app:/code
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+    depends_on: [postgres, redis]
+    ports:
+      - '8001:80'
+    restart: unless-stopped
+
+  api_socket:
+    build: { context: ./backend/socket, target: dev }
+    container_name: salchimessage_api_socket_dev
+    env_file: ./backend/socket/.env
+    volumes:
+      - ./backend/socket/app:/code
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+    depends_on: [postgres, redis]
+    ports:
+      - '8002:80'
+    restart: unless-stopped
+
+  front_message:
+    build: { context: ./frontend/message, target: dev }
+    container_name: salchimessage_front_message_dev
+    volumes:
+      - ./frontend/message/app:/app
+      - front_message_node_modules:/app/node_modules
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+    env_file: ./frontend/message/.env
+    command: npm run dev -- --host 0.0.0.0
+    ports:
+      - '5173:5173'
+    restart: unless-stopped
+
+volumes:
+  front_message_node_modules:
+  pg_data:
+  pgadmin_data:
+  redis_data:

@@ -1,0 +1,90 @@
+version: '3.9'
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: salchimessage_postgres
+    env_file: ./db/.env
+    environment:
+      - TZ=America/Bogota
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - pg_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  pgadmin:
+    image: dpage/pgadmin4:8.10
+    container_name: salchimessage_pgadmin
+    env_file: ./db/.env
+    environment:
+      - PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION=True
+      - PGADMIN_CONFIG_LOGIN_BANNER='"Bienvenido a pgAdmin"'
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./db/pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on: [postgres]
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: salchimessage_redis
+    env_file: ./db/.env
+    command: ['redis-server','--appendonly','yes','--requirepass','${REDIS_PASSWORD}']
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  api_files:
+    build: { context: ./backend/files, target: prod }
+    container_name: salchimessage_api_files
+    env_file: ./backend/files/.env
+    depends_on: [postgres, redis]
+    restart: unless-stopped
+
+  api_message:
+    build: { context: ./backend/message, target: prod }
+    container_name: salchimessage_api_message
+    env_file: ./backend/message/.env
+    depends_on: [postgres, redis]
+    restart: unless-stopped
+
+  api_socket:
+    build: { context: ./backend/socket, target: prod }
+    container_name: salchimessage_api_socket
+    env_file: ./backend/socket/.env
+    depends_on: [postgres, redis]
+    command: ["gunicorn","-k","uvicorn.workers.UvicornWorker","-w","1","-t","1","-b","0.0.0.0:80","main:app"]
+    restart: unless-stopped
+
+  front_message:
+    build: { context: ./frontend/message, target: prod }
+    container_name: salchimessage_front_message
+    env_file: ./frontend/message/.env_prod
+    restart: unless-stopped
+
+  proxy:
+    build: { context: ./nginx }
+    container_name: salchimessage_proxy
+    ports: [ '80:80', '443:443' ]
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:rw
+      - ./nginx/proxy_params.conf:/etc/nginx/proxy_params.conf:ro
+      - ./nginx/certbot/www:/var/www/certbot:ro
+      - ./nginx/letsencrypt:/etc/letsencrypt:ro
+    depends_on: [postgres, pgadmin, redis, api_files, api_message, api_socket, front_message]
+    restart: unless-stopped
+
+  certbot:
+    image: certbot/certbot:latest
+    container_name: salchimessage_certbot
+    volumes:
+      - ./nginx/certbot/www:/var/www/certbot
+      - ./nginx/letsencrypt:/etc/letsencrypt
+    depends_on: [proxy]
+    entrypoint: sh
+    command: -c "if [ -n 'api.files.salchimonster.com api.message.salchimonster.com api.socket.salchimessage.salchimonster.com message.salchimonster.com pgadmin.salchimonster.com www.message.salchimonster.com' ]; then for d in api.files.salchimonster.com api.message.salchimonster.com api.socket.salchimessage.salchimonster.com message.salchimonster.com pgadmin.salchimonster.com www.message.salchimonster.com; do certbot certonly -n --keep-until-expiring --webroot -w /var/www/certbot -d $$d --email \"andrew19f@gmail.com\" --agree-tos --no-eff-email ; done; fi; trap exit TERM; while :; do certbot renew -n --webroot -w /var/www/certbot --quiet || true; sleep 12h; done"
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  pgadmin_data:
+  redis_data:

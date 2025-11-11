@@ -1,0 +1,89 @@
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name message.salchimonster.com;
+
+    ssl_certificate /etc/letsencrypt/live/message.salchimonster.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/message.salchimonster.com/privkey.pem;
+    include /etc/nginx/conf.d/ssl_params.conf;
+
+    location / {
+        proxy_pass http://front_message:80;
+        include /etc/nginx/proxy_params.conf;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name www.message.salchimonster.com;
+
+    ssl_certificate /etc/letsencrypt/live/www.message.salchimonster.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/www.message.salchimonster.com/privkey.pem;
+    include /etc/nginx/conf.d/ssl_params.conf;
+
+    location / {
+        return 301 https://message.salchimonster.com$request_uri;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name api.files.salchimonster.com;
+
+    ssl_certificate /etc/letsencrypt/live/api.files.salchimonster.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.files.salchimonster.com/privkey.pem;
+    include /etc/nginx/conf.d/ssl_params.conf;
+
+    location / {
+        proxy_pass http://api_files:80;
+        include /etc/nginx/proxy_params.conf;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name api.message.salchimonster.com;
+
+    ssl_certificate /etc/letsencrypt/live/api.message.salchimonster.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.message.salchimonster.com/privkey.pem;
+    include /etc/nginx/conf.d/ssl_params.conf;
+
+    location / {
+        proxy_pass http://api_message:80;
+        include /etc/nginx/proxy_params.conf;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name api.socket.salchimessage.salchimonster.com;
+
+    ssl_certificate /etc/letsencrypt/live/api.socket.salchimessage.salchimonster.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/api.socket.salchimessage.salchimonster.com/privkey.pem;
+    include /etc/nginx/conf.d/ssl_params.conf;
+
+    location / {
+        proxy_pass http://api_socket:80;
+        include /etc/nginx/proxy_params.conf;
+    }
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name pgadmin.salchimonster.com;
+
+    ssl_certificate /etc/letsencrypt/live/pgadmin.salchimonster.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/pgadmin.salchimonster.com/privkey.pem;
+    include /etc/nginx/conf.d/ssl_params.conf;
+
+    location / {
+        proxy_pass http://pgadmin:80;
+        include /etc/nginx/proxy_params.conf;
+    }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "863835406216718",
+  "changes": [
+    {
+      "field": "messages",
+      "value": {
+        "messaging_product": "whatsapp",
+        "metadata": {
+          "display_phone_number": "15556311698",
+          "phone_number_id": "817494431450772"
+        },
+        "contacts": [
+          {
+            "profile": {
+              "name": "andres saa"
+            },
+            "wa_id": "573226892988"
+          }
+        ],
+        "messages": [
+          {
+            "from_": "573226892988",
+            "id": "wamid.HBgMNTczMjI2ODkyOTg4FQIAEhgWM0VCMDc0RUQxQzk0N0Y3OThDMTBDOQA=",
+            "timestamp": "1761348704",
+            "type": "text",
+            "text": {
+              "body": "este es un mensaje de texto con contexto",
+              "mentions": null
+            },
+            "image": null,
+            "audio": null,
+            "video": null,
+            "document": null,
+            "sticker": null,
+            "location": null,
+            "contacts": null,
+            "interactive": null,
+            "reaction": null,
+            "context": {
+              "from_": "573226892988",
+              "id": "wamid.HBgMNTczMjI2ODkyOTg4FQIAEhgWM0VCMEM3QUQyN0M1MTFBMTU5RjI1NAA=",
+              "forwarded": null,
+              "frequently_forwarded": null
+            }
+          }
+        ],
+        "statuses": null,
+        "errors": null
+      }
+    }
+  ]
+}
