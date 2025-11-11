@@ -11,17 +11,20 @@ from core.settings import (
     AUDIO_WORKER_CONCURRENCY,
     VIDEO_WORKER_CONCURRENCY,
     DOCUMENT_WORKER_CONCURRENCY,
-    IMAGE_WORKER_CONCURRENCY,   # 👈 nuevo
+    IMAGE_WORKER_CONCURRENCY,
+    STICKER_WORKER_CONCURRENCY,   # 👈 NUEVO
     AUDIO_QUEUE_KEY,
     VIDEO_QUEUE_KEY,
     DOCUMENT_QUEUE_KEY,
-    IMAGE_QUEUE_KEY,            # 👈 nuevo
+    IMAGE_QUEUE_KEY,
+    STICKER_QUEUE_KEY,            # 👈 NUEVO
 )
 
 from workers.audio_worker import worker_loop as audio_worker_loop
 from workers.video_worker import worker_loop as video_worker_loop
 from workers.document_worker import worker_loop as document_worker_loop
-from workers.image_worker import worker_loop as image_worker_loop   # 👈 nuevo
+from workers.image_worker import worker_loop as image_worker_loop
+from workers.sticker_worker import worker_loop as sticker_worker_loop   # 👈 NUEVO
 
 
 # ---------- Lifespan (reemplaza on_event startup/shutdown) ----------
@@ -45,16 +48,21 @@ async def lifespan(app: FastAPI):
         app.state.tasks.append(asyncio.create_task(
             document_worker_loop(app.state.r, name=f"document-{i+1}")
         ))
-    for i in range(max(0, IMAGE_WORKER_CONCURRENCY)):  # 👈 imágenes
+    for i in range(max(0, IMAGE_WORKER_CONCURRENCY)):
         app.state.tasks.append(asyncio.create_task(
             image_worker_loop(app.state.r, name=f"image-{i+1}")
+        ))
+    for i in range(max(0, STICKER_WORKER_CONCURRENCY)):  # 👈 stickers
+        app.state.tasks.append(asyncio.create_task(
+            sticker_worker_loop(app.state.r, name=f"sticker-{i+1}")
         ))
 
     print(
         f"[startup] audio={AUDIO_WORKER_CONCURRENCY} | "
         f"video={VIDEO_WORKER_CONCURRENCY} | "
         f"document={DOCUMENT_WORKER_CONCURRENCY} | "
-        f"image={IMAGE_WORKER_CONCURRENCY}"
+        f"image={IMAGE_WORKER_CONCURRENCY} | "
+        f"sticker={STICKER_WORKER_CONCURRENCY}"
     )
 
     # Entregar control a FastAPI
@@ -105,11 +113,12 @@ async def stats():
     """
     r = app.state.r
     try:
-        audio_len, video_len, doc_len, img_len = await asyncio.gather(
+        audio_len, video_len, doc_len, img_len, stk_len = await asyncio.gather(
             r.llen(AUDIO_QUEUE_KEY),
             r.llen(VIDEO_QUEUE_KEY),
             r.llen(DOCUMENT_QUEUE_KEY),
-            r.llen(IMAGE_QUEUE_KEY),     # 👈 imágenes
+            r.llen(IMAGE_QUEUE_KEY),
+            r.llen(STICKER_QUEUE_KEY),   # 👈 stickers
         )
     except Exception as e:
         return {"ok": False, "error": str(e)}
@@ -117,9 +126,10 @@ async def stats():
     return {
         "ok": True,
         "queues": {
-            "audio": {"key": AUDIO_QUEUE_KEY, "len": audio_len},
-            "video": {"key": VIDEO_QUEUE_KEY, "len": video_len},
-            "document": {"key": DOCUMENT_QUEUE_KEY, "len": doc_len},
-            "image": {"key": IMAGE_QUEUE_KEY, "len": img_len},  # 👈 imágenes
+            "audio":   {"key": AUDIO_QUEUE_KEY,    "len": audio_len},
+            "video":   {"key": VIDEO_QUEUE_KEY,    "len": video_len},
+            "document":{"key": DOCUMENT_QUEUE_KEY, "len": doc_len},
+            "image":   {"key": IMAGE_QUEUE_KEY,    "len": img_len},
+            "sticker": {"key": STICKER_QUEUE_KEY,  "len": stk_len},  # 👈 stickers
         },
     }
